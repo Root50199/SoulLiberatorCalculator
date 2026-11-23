@@ -78,3 +78,5 @@ respective owners.
 
 Project code is [MIT licensed](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md)
 for artwork and dependency exclusions.
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/U7F52B2VPK)
