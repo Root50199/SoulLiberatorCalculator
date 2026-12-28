@@ -16,6 +16,7 @@ interface ClientDataStatus {
 interface Window {
   soulLiberator?: {
     inspectClientData(): Promise<ClientDataStatus>
+    inventory(address: string): Promise<import('./airgetlam').Snapshot>
     loadPlanner(): Promise<{
       catalog: Catalog
       workspace: WorkspaceState

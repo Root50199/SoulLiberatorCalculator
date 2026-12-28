@@ -366,3 +366,12 @@ textarea { width: 100%; min-height: 90px; }
 pre { max-height: 260px; overflow: auto; white-space: pre-wrap; font-size: .75rem; }
 footer { padding: 15px 0 30px; border-top: 1px solid #2c4057; }
 @media (max-width: 950px) { .app-header .window-title { padding: 0 90px; } .framed-title { font-size: .95rem; padding: 4px 24px; } .metrics { grid-template-columns: 1fr; gap: 0; } .tree-node summary > span:first-of-type { width: 100%; } .tree-quantity { width: 65%; } .source-form { grid-template-columns: 1fr; } }
+
+.air-inventory { font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.air-inventory summary { cursor: pointer; color: inherit; padding: 5px 0; font-weight: 600; }
+.air-inventory div, .air-inventory label { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 5px 0; }
+.air-inventory input, .air-inventory select { max-width: 100%; min-width: 0; flex: 1 1 155px; padding: 4px; }
+.air-inventory input[type=number] { flex: 0 0 70px; }
+.air-inventory .air-list { display: block; max-height: 230px; overflow: auto; white-space: pre-line; }
+.air-inventory p { margin: 6px 0; }
+.air-inventory summary { display: list-item; padding-left: 6px; }

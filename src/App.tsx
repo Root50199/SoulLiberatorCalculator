@@ -1,3 +1,4 @@
+import { useAirInventory } from './AirInventory'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SyntheticEvent } from 'react'
 import type { Catalog, HistoryStatus, ManualSourceInput, Source, TrackingPlan, WorkspaceState } from './model'
@@ -261,7 +262,7 @@ export function App() {
         const filter = panel.querySelector<HTMLElement>('.inventory-filter')!
         const filterStyle = getComputedStyle(filter)
         const gap = parseFloat(getComputedStyle(grid).rowGap)
-        panel.style.height = `${header + filter.getBoundingClientRect().height +
+        panel.style.height = `${header + (body.querySelector('.air-inventory > summary')?.getBoundingClientRect().height ?? 0) + filter.getBoundingClientRect().height +
           parseFloat(filterStyle.marginTop) + parseFloat(filterStyle.marginBottom) +
           row.getBoundingClientRect().height * 2.5 + gap * 2 + 20}px`
       }
@@ -382,10 +383,12 @@ export function App() {
       save({ ...workspace, plans, activeId: workspace.activeId === plan.id ? plans[0]?.id ?? null : workspace.activeId })
     })
   }
+  const air = useAirInventory(catalog)
+  const inventory = air.synced?.inventory ?? workspace?.inventory
   const calculation = useMemo(() => {
-    if (!catalog || !workspace || !active || active.itemId === null) return null
+    if (!catalog || !workspace || !active || active.itemId === null || !inventory) return null
     try {
-      const plan = { ...active, inventory: workspace.inventory }
+      const plan = { ...active, inventory }
       const inventoryResult = calculatePlan(catalog, plan, workspace.obolValue, true, true)
       const applied = applyHeldObols(catalog, plan, inventoryResult)
       return { result: applied.spent ? calculatePlan(catalog, applied.plan, workspace.obolValue, true, true) : inventoryResult,
@@ -394,7 +397,7 @@ export function App() {
         obols: obolProgress(catalog, applied.plan), goldProgress: goldProgress(catalog, applied.plan, workspace.obolValue, true), error: '' }
     }
     catch (failure) { return { result: null, error: message(failure) } }
-  }, [catalog, workspace?.inventory, workspace?.obolValue, active])
+  }, [catalog, inventory, workspace?.obolValue, active])
   const result = calculation?.result
   function setTreeExpanded(open: boolean) {
     if (!result || !active) return
@@ -420,9 +423,9 @@ export function App() {
     new Set(catalog.items.filter(item => !catalog.slIds.includes(item.id) && item.id !== 5300217).map(item => item.id))) : [])
     .filter(group => !workspace?.activeMaterialsOnly || group.ids.some(id => (needed.get(id) ?? 0) > 0)), result)
   const visibleItems = inventoryGroups.filter(group => group.name.toLowerCase().includes(search.toLowerCase()))
-  const owned = (ids: number[]) => ids.reduce((sum, id) => sum + (workspace?.inventory[id] ?? 0), 0)
+  const owned = (ids: number[]) => ids.reduce((sum, id) => sum + (inventory?.[id] ?? 0), 0)
   function groupInventory(ids: number[], quantity: number) {
-    if (workspace) save({ ...workspace, inventory: aliasInventory(workspace.inventory, ids, quantity) })
+    if (workspace && !air.synced) save({ ...workspace, inventory: aliasInventory(workspace.inventory, ids, quantity) })
   }
   const lookupPrice = useMemo(() => catalog && workspace
     ? materialPriceLookup(catalog, workspace.obolValue, true) : null, [catalog, workspace?.obolValue])
@@ -656,7 +659,7 @@ export function App() {
             <div className="obol-owned-chip">
               <ItemIcon id={5300217} />
               <label>Obols held<span className="owned-count">
-                <NumberField label="Obtained Obols" grouped autoSize value={workspace.inventory[5300217] ?? 0} disabled={busy}
+                <NumberField label="Obtained Obols" grouped autoSize value={inventory?.[5300217] ?? 0} disabled={busy || !!air.synced}
                   onCommit={value => groupInventory([5300217], value ?? 0)} />
                 {active?.itemId && <span title="All-Obol material baseline remaining after actual obtained materials, not selected-route spending. Ignores AH/route overrides and auto-applied held Obols.">
                   /{format(calculation?.inventoryObols?.remaining ?? 0)}</span>}
@@ -673,6 +676,7 @@ export function App() {
           <img className="inventory-disclosure" src={downIcon} alt="" />
         </summary>
         <div className="inventory-body">
+        {air.panel}
         <label className="inventory-filter"><input type="checkbox" checked={workspace.activeMaterialsOnly} disabled={busy}
           onChange={event => save({ ...workspace, activeMaterialsOnly: event.target.checked })} />
           Only display materials for the active tab</label>
@@ -683,14 +687,14 @@ export function App() {
         {inventoryView === 'owned' && <div className="owned-materials">
           {inventoryGroups.map(({ item, ids, name }) => {
             const required = ids.reduce((sum, id) => sum + (needed.get(id) ?? 0), 0)
-            return <article className={`owned-material material-chip${required > 0 && owned(ids) >= required ? ' completed' : ''}${item.ahPrice === null ? ' missing-price' : ''}`} key={item.id}>
+            return <article title={air.location(ids)} className={`owned-material material-chip${required > 0 && owned(ids) >= required ? ' completed' : ''}${item.ahPrice === null ? ' missing-price' : ''}`} key={item.id}>
             <span className="material-chip-info"><InfoBubble label={`Sources for ${name}`}
               text={inventorySourceTooltip(catalog, ids)} /></span>
             <div className="material-chip-name"><ItemIcon id={item.id} /><span className="owned-name">{name}</span></div>
             <div className="material-chip-fields">
               <label>Owned<span className="owned-count">
                 <NumberField label={item.id === 5300217 ? 'Obtained Obols' : `Owned ${name}`}
-                  grouped value={owned(ids)} disabled={busy} onCommit={value => groupInventory(ids, value ?? 0)} />
+                  grouped value={owned(ids)} disabled={busy || !!air.synced} onCommit={value => groupInventory(ids, value ?? 0)} />
                 {workspace.activeMaterialsOnly && <span className="needed-quantity">/{format(ids.reduce((sum, id) => sum + (needed.get(id) ?? 0), 0))}</span>}
               </span></label>
               <label>Gold value<span className="chip-gold">
@@ -805,9 +809,9 @@ export function App() {
             <section className="obol-balance"><small>OBOLS TOTAL − SPENT − HELD = REMAINING</small>
               <strong><span className="obol-total">{format(calculation?.inventoryObols?.total ?? 0)}</span>
                 {' − '}<span className="obol-spent">{format(calculation?.inventoryObols?.spent ?? 0)}</span>
-                {' − '}<span className="obol-held">{format(workspace.inventory[5300217] ?? 0)}</span>
+                {' − '}<span className="obol-held">{format(inventory?.[5300217] ?? 0)}</span>
                 {' = '}<span className="obol-remaining">{format((calculation?.inventoryObols?.remaining ?? 0) -
-                  (workspace.inventory[5300217] ?? 0))}</span></strong></section>
+                  (inventory?.[5300217] ?? 0))}</span></strong></section>
           </div>
           {result.unresolved.length > 0 && <details className="warning" {...disclosure(`warning:${active.id}`, true)}><summary>{result.unresolved.length} missing inputs - remaining cost is not complete</summary>
             <ul>{result.unresolved.map(s => <li key={s}>{baseItemName(s)}</li>)}</ul></details>}

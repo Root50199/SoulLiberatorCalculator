@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('soulLiberator', {
   inspectClientData: () => ipcRenderer.invoke('client-data:inspect'),
+  inventory: address => ipcRenderer.invoke('airgetlam:inventory', address),
   loadPlanner: () => ipcRenderer.invoke('planner:load'),
   saveWorkspace: state => ipcRenderer.invoke('planner:save', state),
   setPrice: (id, price) => ipcRenderer.invoke('planner:price', id, price),

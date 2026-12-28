@@ -80,3 +80,11 @@ Project code is [MIT licensed](LICENSE). See [third-party notices](THIRD_PARTY_N
 for artwork and dependency exclusions.
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/U7F52B2VPK)
+
+## Using Airgetlam
+
+Open **Inventory → Airgetlam**, enter your trusted viewer address and choose **Load inventory**. Select **Main / crafter** to include that character’s bound materials and Obols. Only the main can buy Cores and Essence for the final craft. Hover over a material or search **Item locations** to find each stack.
+
+Use **Plan shared crafts** to assign an intermediate to another character. For example, a maker can combine 15 bound Essence of Raw Force with 5 shared ones and the other ingredients to supply a Pure Strength Crystal. The calculator uses the maker’s own Obols for eligible shortages. It never buys or moves anything in game.
+
+Counts reflect the last inventory Airgetlam saw. Refresh after moving items. Refreshing or changing the main clears planned batches. **Use manual** returns to your saved counts.

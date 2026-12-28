@@ -482,7 +482,7 @@ async function createWindow() {
         const rowHeight = inventoryPanel.querySelector('.material-chip').getBoundingClientRect().height;
         const filter = inventoryPanel.querySelector('.inventory-filter');
         const filterStyle = getComputedStyle(filter);
-        const gridViewport = inventoryBody.clientHeight - filter.getBoundingClientRect().height -
+        const gridViewport = inventoryBody.clientHeight - inventoryBody.querySelector('.air-inventory').getBoundingClientRect().height - filter.getBoundingClientRect().height -
           parseFloat(filterStyle.marginTop) - parseFloat(filterStyle.marginBottom) - 8;
         if (Math.abs(gridViewport - (rowHeight * 2.5 + 12)) > 3 ||
           getComputedStyle(inventoryBody).overflowY !== 'auto') {
@@ -892,6 +892,9 @@ async function createWindow() {
         const ownedField = document.querySelector('[aria-label="Owned Bri Leith Essence"]');
         const originalOwned = ownedField.value.replace(/,/g, '');
         const setOwned = async quantity => {
+          // Allow the previous save's controlled input effect to settle before typing.
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          ownedField.focus();
           setInput('Owned Bri Leith Essence', quantity);
           await new Promise(resolve => setTimeout(resolve, 50));
           ownedField.focus(); ownedField.blur();
@@ -1325,6 +1328,24 @@ app.whenReady().then(async () => {
     })
   }
   handle('client-data:inspect', () => inspectClientData())
+  handle('airgetlam:inventory', async address => {
+    const url = new URL(address)
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
+        url.pathname !== '/' || url.search || url.hash) throw new Error('Enter a viewer origin only.')
+    url.pathname = '/api/v2/inventory/owned'
+    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15000) })
+    if (!response.ok) throw new Error('Viewer returned HTTP ' + response.status)
+    const { owners, items } = await response.json()
+    if (!Array.isArray(owners) || !Array.isArray(items)) throw new Error('Invalid inventory response.')
+    const ids = new Set(store.catalog().items.map(item => item.id))
+    const stacks = items.filter(i => ids.has(i.item_id)).map(i => ({
+      entity: String(i.entity_id), owner: String(i.owner_id), id: i.item_id,
+      quantity: i.quantity, pocket: String(i.pocket || ''), bound: String(i.category).includes('/not_given/')
+    }))
+    const holders = new Set(stacks.map(i => i.owner))
+    return { stacks, owners: owners.filter(o => o.kind === 'character' || holders.has(String(o.id)))
+      .map(o => ({ id: String(o.id), name: String(o.name), kind: String(o.kind), complete: !!o.complete })) }
+  })
   handle('planner:load', () => ({ catalog: store.catalog(), workspace: store.readState(), exclusions: store.exclusions(), history: store.historyStatus() }))
   handle('planner:save', state => store.saveState(state))
   handle('planner:price', (id, price) => store.setPrice(id, price))

@@ -1,7 +1,7 @@
 {
   "name": "soul-liberator-calculator",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Soul Liberator crafting calculator and tracker for Mabinogi",
   "license": "MIT",
   "author": "Soul Liberator Calculator contributors",
@@ -17,7 +17,7 @@
     "test": "node --test electron/client-data.test.mjs",
     "data:build": "python scripts\\build_material_database.py",
     "test:data": "python -m unittest discover -s scripts -p test_material_database.py",
-    "test:planner": "node --experimental-strip-types --test tests\\planner.test.ts tests\\held-obols.test.ts tests\\source-display.test.ts tests\\equipment-art.test.ts electron\\planner-store.test.mjs electron\\storage-location.test.mjs electron\\item-icons.test.mjs",
+    "test:planner": "node --experimental-strip-types --test tests\\airgetlam.test.ts tests\\planner.test.ts tests\\held-obols.test.ts tests\\source-display.test.ts tests\\equipment-art.test.ts electron\\planner-store.test.mjs electron\\storage-location.test.mjs electron\\item-icons.test.mjs",
     "desktop:dev": "concurrently -k -n UI,DESKTOP \"npm run dev\" \"wait-on http-get://127.0.0.1:5174 && cross-env SOUL_LIBERATOR_DEV=1 electron .\"",
     "desktop:start": "npm run build && electron .",
     "test:desktop": "npm run build && electron . --smoke-test",
@@ -42,7 +42,9 @@
   "build": {
     "appId": "org.soulliberator.calculator",
     "productName": "Soul Liberator Calculator",
-    "directories": { "output": "release" },
+    "directories": {
+      "output": "release"
+    },
     "files": [
       "dist/**/*",
       "electron/main.mjs",
