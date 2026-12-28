@@ -20,11 +20,13 @@ you still need.
 
 Two Windows downloads are available; both contain the same app.
 
-**Installer** — run **Soul-Liberator-Calculator-0.2.0-x64-setup.exe** and follow the
+**Installer** — run **Soul-Liberator-Calculator-0.2.2-x64-setup.exe** and follow the
 wizard. It adds Start menu and desktop shortcuts and an uninstaller. Saves and settings
 go to **%APPDATA%\Soul Liberator Calculator**. Uninstalling or updating keeps them.
 
-**Portable** — extract **Soul-Liberator-Calculator-0.2.0-x64-portable.zip** into a
+Starting with 0.2.2, installed copies check GitHub for stable updates at startup and every six hours. Updates download automatically. Restart when prompted or close the calculator to install. Windows may request administrator approval. Portable copies update manually.
+
+**Portable** — extract **Soul-Liberator-Calculator-0.2.2-x64-portable.zip** into a
 writable folder, then open **Soul Liberator Calculator.exe**. Keep all the extracted
 files. Saves stay beside the EXE in **soul-liberator.sqlite**, with settings and caches
 in **.app-data**. Nothing is written elsewhere. Back up and keep both when moving or

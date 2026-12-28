@@ -13,7 +13,7 @@ const smokeTest = process.argv.includes('--smoke-test')
 const repositoryUrl = 'https://github.com/Root50199/SoulLiberatorCalculator'
 const applicationDirectory = app.isPackaged ? path.dirname(app.getPath('exe')) :
   fileURLToPath(new URL('..', import.meta.url))
-const { saveDirectory, runtimeDirectory } = storageLocation({ packaged: app.isPackaged,
+const { mode, saveDirectory, runtimeDirectory } = storageLocation({ packaged: app.isPackaged,
   executableDirectory: applicationDirectory, sourceDirectory: applicationDirectory,
   appDataDirectory: app.getPath('appData'), smokeTest })
 try {
@@ -1399,6 +1399,36 @@ app.whenReady().then(async () => {
     }
   })
   await createWindow()
+  if (mode === 'installed' && !smokeTest && !development) {
+    import('electron-updater').then(({ default: { autoUpdater } }) => {
+      autoUpdater.allowPrerelease = false
+      autoUpdater.allowDowngrade = false
+      autoUpdater.autoDownload = true
+      autoUpdater.autoInstallOnAppQuit = true
+      autoUpdater.installDirectory = applicationDirectory
+      autoUpdater.on('error', error => console.warn('Update unavailable', error.message))
+      let ready = false
+      autoUpdater.once('update-downloaded', async ({ version }) => {
+        ready = true
+        const { response } = await dialog.showMessageBox({
+          type: 'info', title: 'Soul Liberator Calculator',
+          message: 'Version ' + version + ' is ready.',
+          detail: 'Restart to update now or install when you close the calculator.',
+          buttons: ['Restart now', 'Install on exit'], cancelId: 1, defaultId: 1
+        })
+        if (response === 0) autoUpdater.quitAndInstall(true, true)
+      })
+      const check = async () => {
+        if (ready) return
+        try {
+          const result = await autoUpdater.checkForUpdates()
+          await result?.downloadPromise
+        } catch (error) { console.warn('Update check failed', error.message) }
+      }
+      void check()
+      setInterval(check, 6 * 60 * 60 * 1000).unref()
+    }).catch(error => console.warn('Updater could not start', error.message))
+  }
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createWindow().catch(failStartup)

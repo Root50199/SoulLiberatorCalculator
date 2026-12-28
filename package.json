@@ -1,7 +1,7 @@
 {
   "name": "soul-liberator-calculator",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Soul Liberator crafting calculator and tracker for Mabinogi",
   "license": "MIT",
   "author": "Soul Liberator Calculator contributors",
@@ -21,9 +21,10 @@
     "desktop:dev": "concurrently -k -n UI,DESKTOP \"npm run dev\" \"wait-on http-get://127.0.0.1:5174 && cross-env SOUL_LIBERATOR_DEV=1 electron .\"",
     "desktop:start": "npm run build && electron .",
     "test:desktop": "npm run build && electron . --smoke-test",
-    "package:win": "npm run build && electron-builder --win zip nsis --x64"
+    "package:win": "npm run build && electron-builder --win zip nsis --x64 --publish never"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -40,6 +41,12 @@
     "wait-on": "^9.5.1"
   },
   "build": {
+    "publish": {
+      "provider": "github",
+      "owner": "Root50199",
+      "repo": "SoulLiberatorCalculator",
+      "releaseType": "release"
+    },
     "appId": "org.soulliberator.calculator",
     "productName": "Soul Liberator Calculator",
     "directories": {
