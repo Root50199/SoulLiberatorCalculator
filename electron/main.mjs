@@ -484,10 +484,12 @@ async function createWindow() {
         const filterStyle = getComputedStyle(filter);
         const gridViewport = inventoryBody.clientHeight - inventoryBody.querySelector('.air-inventory').getBoundingClientRect().height - filter.getBoundingClientRect().height -
           parseFloat(filterStyle.marginTop) - parseFloat(filterStyle.marginBottom) - 8;
-        if (Math.abs(gridViewport - (rowHeight * 2.5 + 12)) > 3 ||
+        // Smaller desktops cap the default height to keep the tracker tabs accessible.
+        const clipped = Math.max(0, parseFloat(inventoryPanel.style.height) - parseFloat(inventoryPanel.style.maxHeight));
+        if (!Number.isFinite(clipped) || Math.abs(gridViewport + clipped - (rowHeight * 2.5 + 12)) > 3 ||
           getComputedStyle(inventoryBody).overflowY !== 'auto') {
           throw new Error('Default inventory must display two and a half material rows: ' +
-            gridViewport + ' expected ' + (rowHeight * 2.5 + 12));
+            gridViewport + ' expected ' + (rowHeight * 2.5 + 12 - clipped));
         }
         if (!inventoryFilter.checked || inventoryPanel.getBoundingClientRect().bottom > tabs.getBoundingClientRect().top ||
           document.querySelectorAll('.needed-quantity').length !== displayedMaterials ||
